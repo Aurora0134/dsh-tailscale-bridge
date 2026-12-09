@@ -5,9 +5,8 @@
   "description": "Bridges the DSH Web service onto a Tailscale tailnet and hands out a signed-in URL the phone can scan.",
   "license": "MIT",
   "icon": "./icon.svg",
-  "private": true,
   "engines": {
-    "dsh": "0.2.2-rc.5"
+    "dsh": ">=0.2.2-rc.5"
   },
   "exports": {
     ".": "./index.js",
@@ -29,9 +28,6 @@
     "README.md",
     "LICENSE"
   ],
-  "scripts": {
-    "test": "node --test \"../tests/test/*.test.js\""
-  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -44,5 +40,14 @@
         "@deepseek-ai/dsh-client-ui-plugin-manager"
       ]
     }
-  }
+  },
+  "author": "dsh-tailscale-bridge contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aurora0134/dsh-tailscale-bridge.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Aurora0134/dsh-tailscale-bridge/issues"
+  },
+  "homepage": "https://github.com/Aurora0134/dsh-tailscale-bridge#readme"
 }
