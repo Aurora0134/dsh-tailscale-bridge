@@ -46,6 +46,18 @@ const STATE_TTL_MS = 2000
 const shared = { current: undefined }
 
 /**
+ * The route registration currently held on a Connection service, if any.
+ *
+ * A remount must not register twice — the second call throws on the duplicate
+ * path — but it must still repoint {@link shared} at the live bridge. Tracking
+ * the live registration rather than catching the throw keeps a genuine
+ * registration failure visible, and clearing it in the disposer is what lets a
+ * later mount claim the path again after an unmount released it.
+ * @type {{ connection: object, dispose: () => void } | undefined}
+ */
+let live
+
+/**
  * Run one command and collect its result without throwing on a non-zero exit.
  * @param {string} command - executable to run.
  * @param {string[]} args - arguments.
@@ -140,6 +152,22 @@ class Bridge {
     if (!Array.isArray(list)) return false
     if (!list.includes(domain)) list.push(domain)
     return list.includes(domain)
+  }
+
+  /**
+   * Claim the tailnet name before anyone asks for the page.
+   *
+   * Reading the page is itself a request over the tailnet, so a name that only
+   * entered the trust list during that read would arrive too late: the fence
+   * would answer 403 and the page would never load to perform the read. This
+   * runs once at activation, and the failure is not fatal — {@link read} still
+   * retries and the page reports what the fence said.
+   * @returns {Promise<void>} resolves after the attempt, whatever it found.
+   */
+  async prime() {
+    const connection = this.ctx.get('connection')
+    const tailnet = await readTailnet(run, await findCli(run))
+    this.trust(connection, tailnet.domain)
   }
 
   /**
@@ -274,13 +302,23 @@ export function apply(ctx) {
       },
     }
 
-    try {
-      child.effect(() => child.connection.fetch.register(route), 'dsh-tailscale-bridge: status route')
-    } catch (error) {
-      // A remount finds the route still owned by the Connection service. The
-      // surviving closure reads the shared holder, so pointing that holder at
-      // this instance is enough; registering again would throw on the duplicate.
-      logger?.debug?.('dsh-tailscale-bridge: status route already registered')
+    const connection = child.connection
+    if (live !== undefined && live.connection === connection) {
+      logger?.debug?.('dsh-tailscale-bridge: status route already claimed; repointed the shared bridge')
+      return
     }
+
+    child.effect(() => {
+      const dispose = connection.fetch.register(route)
+      live = { connection, dispose }
+      return () => {
+        if (live?.connection === connection) live = undefined
+        dispose()
+      }
+    }, 'dsh-tailscale-bridge: status route')
+
+    bridge.prime().catch((error) => {
+      logger?.warn?.('dsh-tailscale-bridge: trust prime failed: ' + String(error?.message ?? error))
+    })
   })
 }

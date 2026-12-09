@@ -4,13 +4,12 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const h = React.createElement
 
+    const PACKAGE = 'dsh-tailscale-bridge'
     const NS = 'dsh-tailscale-bridge'
     const ENDPOINT = '/api/tailscale-bridge'
 
     const dictionaries = {
       zh: {
-        title: '远程访问',
-        summary: '在私有网络中通过手机或其他设备打开当前工作区。',
         toggle: '允许远程访问',
         'toggle.description': '开启后，同一私有网络中的设备可用下方地址打开当前工作区。',
         loading: '正在读取连接状态…',
@@ -31,8 +30,6 @@ window.__ModuleLoader__.load({
         actionFailed: '操作未完成，请重试。',
       },
       en: {
-        title: 'Remote access',
-        summary: 'Open this workspace from a phone or another device on your private network.',
         toggle: 'Allow remote access',
         'toggle.description': 'When on, devices on the same private network can open this workspace at the address below.',
         loading: 'Reading connection status…',
@@ -232,8 +229,6 @@ window.__ModuleLoader__.load({
         }
       }
 
-      if (view === 'summary') return t('summary')
-
       const condition = diagnose(state)
       const data = state.status === 'ready' ? state.data : undefined
       const checked = condition === 'published' || condition === 'stale'
@@ -315,15 +310,14 @@ window.__ModuleLoader__.load({
 
     return {
       inject: ['slots', 'locale'],
+      PACKAGE,
       diagnose,
       apply(ctx) {
         const t = ctx.locale.bind(NS)
         ctx.effect(() => ctx.locale.register(NS, dictionaries), 'dsh-tailscale-bridge: translations')
-        ctx.slots.inject('plugins.item', () => ctx.slots.register({
-          name: 'plugins.item',
-          id: 'tailscale-bridge',
-          order: 30,
-          label: () => t('title'),
+        ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
+          name: 'plugins.bundle.config',
+          key: PACKAGE,
           locale: NS,
         }, BridgePanel))
       },
