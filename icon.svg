@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Remote access">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#eef4ff"/>
+  <rect x="12" y="14" width="24" height="17" rx="3" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+  <path d="M16 19h16M16 23h12M16 27h14" stroke="#9aa7b8" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="37" y="25" width="13" height="23" rx="3" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+  <path d="M42 44h3" stroke="#9aa7b8" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M30 22h4a4 4 0 0 1 4 4v0" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+</svg>

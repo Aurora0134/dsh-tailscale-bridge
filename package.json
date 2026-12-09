@@ -1,0 +1,48 @@
+{
+  "name": "dsh-tailscale-bridge",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Bridges the DSH Web service onto a Tailscale tailnet and hands out a signed-in URL the phone can scan.",
+  "license": "MIT",
+  "icon": "./icon.svg",
+  "private": true,
+  "engines": {
+    "dsh": "0.2.2-rc.5"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./qr": "./qr.js",
+    "./tailscale": "./tailscale.js",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "qr.js",
+    "tailscale.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test \"../tests/test/*.test.js\""
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  }
+}
