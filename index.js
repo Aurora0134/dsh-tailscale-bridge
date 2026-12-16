@@ -7,9 +7,10 @@
  * TLS with a certificate Tailscale issues and reverse-proxies to the local
  * port; this plugin only drives that command and reports what it finds.
  *
- * Nothing here mints credentials. `connection.authenticatedUrl()` already
- * returns the application URL carrying this process's launch token, and the
- * Harness mints the browser cookie itself when that URL is opened.
+ * Nothing here mints credentials. The Host authentication plugin contributes
+ * the application URL carrying this process's launch token through the
+ * `webserver/entry-url` event, and the Harness mints the browser cookie itself
+ * when that URL is opened.
  *
  * @module dsh-tailscale-bridge
  */
@@ -110,6 +111,37 @@ async function selfCheck(port, domain) {
 }
 
 /**
+ * Read the launch-token application URL contributed for this bridge's base URL.
+ *
+ * `webserver/entry-url` is the Host's public extension point for signed entry
+ * URLs: authentication plugins append entries for the supplied base URL. The
+ * launch token stays inside this synchronous exchange and the status held in
+ * memory; the bridge never logs or stores it.
+ * @param {object} ctx - host context that emits the event.
+ * @param {object} webServer - the WebServer instance serving as event subject.
+ * @param {string} baseUrl - the tailnet application root.
+ * @returns {string | undefined} the same-origin entry carrying one token.
+ */
+function launchUrl(ctx, webServer, baseUrl) {
+  const entries = []
+  ctx.emit(webServer, 'webserver/entry-url', baseUrl, entries)
+  const root = new URL(baseUrl)
+  for (const entry of entries) {
+    if (typeof entry?.url !== 'string') continue
+    let url
+    try {
+      url = new URL(entry.url)
+    } catch {
+      continue
+    }
+    if (url.origin !== root.origin || url.pathname !== root.pathname) continue
+    const tokens = url.searchParams.getAll('token')
+    if (tokens.length === 1 && tokens[0] !== '') return url.href
+  }
+  return undefined
+}
+
+/**
  * One bridge instance bound to a live Connection and Web server pair.
  */
 class Bridge {
@@ -179,18 +211,14 @@ class Bridge {
     const tailnet = await readTailnet(run, cli)
     const serve = await readServe(run, cli, tailnet.domain)
     const connection = this.ctx.get('connection')
+    const webServer = this.ctx.get('webServer')
     const port = this.port()
     const declared = this.trust(connection, tailnet.domain)
     const fence = declared ? await selfCheck(port, tailnet.domain) : 'unreachable'
 
-    let url
-    if (tailnet.domain !== undefined && connection !== undefined) {
-      try {
-        url = connection.authenticatedUrl('https://' + tailnet.domain + '/')
-      } catch {
-        url = undefined
-      }
-    }
+    const url = tailnet.domain !== undefined && webServer !== undefined
+      ? launchUrl(this.ctx, webServer, 'https://' + tailnet.domain + '/')
+      : undefined
 
     return {
       cli: cli !== undefined,
