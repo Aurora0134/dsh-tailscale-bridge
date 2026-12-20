@@ -1,6 +1,6 @@
 {
   "name": "dsh-tailscale-bridge",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Bridges the DSH Web service onto a Tailscale tailnet and hands out a signed-in URL the phone can scan.",
   "license": "MIT",
